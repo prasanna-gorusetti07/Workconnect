@@ -1,0 +1,6 @@
+{
+  "name": "SevaDispatch",
+  "description": "Voice-to-text field dispatch platform with customer registration, worker task tracking, admin operations, and exact Google Maps location.",
+  "requestFramePermissions": ["microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

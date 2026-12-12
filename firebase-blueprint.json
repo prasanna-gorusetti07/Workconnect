@@ -1,0 +1,369 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Operational user profile for customers, workers, and administrators.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "worker", "admin"]
+        },
+        "specialty": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "workerStatus": {
+          "type": "string",
+          "enum": ["available", "busy", "offline"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "specialty", "workerStatus", "createdAt", "updatedAt"]
+    },
+    "AdminEntry": {
+      "title": "AdminEntry",
+      "description": "Trusted administrator membership marker.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "WorkerRoster": {
+      "title": "WorkerRoster",
+      "description": "Field worker roster entry managed by administrators.",
+      "type": "object",
+      "properties": {
+        "linkedUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "workerCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "specialty": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          },
+          "required": ["lat", "lng"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["linkedUid", "workerName", "workerCode", "specialty", "active", "location", "createdAt", "updatedAt"]
+    },
+    "CustomerRegistration": {
+      "title": "CustomerRegistration",
+      "description": "Customer service registration with voice-to-text transcript and exact Google location.",
+      "type": "object",
+      "properties": {
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 24
+        },
+        "serviceType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "spokenTranscript": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "placeId": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          },
+          "required": ["lat", "lng"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["registered", "assigned", "completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "createdByUid",
+        "customerName",
+        "phone",
+        "serviceType",
+        "spokenTranscript",
+        "notes",
+        "address",
+        "placeId",
+        "location",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkOrder": {
+      "title": "WorkOrder",
+      "description": "Field task assigned by Admin to a Worker for a registered Customer.",
+      "type": "object",
+      "properties": {
+        "customerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 24
+        },
+        "workerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "serviceType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["normal", "high", "urgent"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "in_progress", "completed"]
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          },
+          "required": ["lat", "lng"]
+        },
+        "workerVoiceNote": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "customerId",
+        "customerUid",
+        "customerName",
+        "customerPhone",
+        "workerId",
+        "workerUid",
+        "workerName",
+        "title",
+        "description",
+        "serviceType",
+        "priority",
+        "status",
+        "address",
+        "location",
+        "workerVoiceNote",
+        "adminNotes",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VoiceTranscript": {
+      "title": "VoiceTranscript",
+      "description": "Saved voice-to-text transcript entry.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rawTranscript": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "cleanedText": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "contextMode": {
+          "type": "string",
+          "enum": ["general", "customer_registration", "worker_update", "admin_dispatch"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "rawTranscript", "cleanedText", "language", "contextMode", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User operational profile (role locked on create)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminEntry" },
+      "description": "Trusted administrator membership markers."
+    },
+    "/workers/{workerId}": {
+      "schema": { "$ref": "#/entities/WorkerRoster" },
+      "description": "Worker roster managed by Admin."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerRegistration" },
+      "description": "Customer registrations with voice transcripts and exact Google location."
+    },
+    "/work_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/WorkOrder" },
+      "description": "Worker tasks created and assigned by Admin."
+    },
+    "/voice_logs/{logId}": {
+      "schema": { "$ref": "#/entities/VoiceTranscript" },
+      "description": "Saved speech-to-text transcriptions."
+    }
+  }
+}

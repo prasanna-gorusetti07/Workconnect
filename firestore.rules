@@ -1,0 +1,295 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'nagapoojithagopavaram6@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidLatLng(loc) {
+      return loc is map
+        && loc.keys().hasAll(['lat', 'lng'])
+        && loc.keys().hasOnly(['lat', 'lng'])
+        && loc.lat is number && loc.lat >= -90 && loc.lat <= 90
+        && loc.lng is number && loc.lng >= -180 && loc.lng <= 180;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'specialty', 'workerStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'specialty', 'workerStatus', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['customer', 'worker', 'admin']
+        && data.specialty is string && data.specialty.size() <= 80
+        && data.workerStatus in ['available', 'busy', 'offline']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminEntry(data) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && isValidId(data.grantedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWorker(data) {
+      return data.keys().hasAll(['linkedUid', 'workerName', 'workerCode', 'specialty', 'active', 'location', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['linkedUid', 'workerName', 'workerCode', 'specialty', 'active', 'location', 'createdAt', 'updatedAt'])
+        && isValidId(data.linkedUid)
+        && data.workerName is string && data.workerName.size() >= 1 && data.workerName.size() <= 100
+        && data.workerCode is string && data.workerCode.size() >= 1 && data.workerCode.size() <= 32
+        && data.specialty is string && data.specialty.size() >= 1 && data.specialty.size() <= 80
+        && data.active is bool
+        && isValidLatLng(data.location)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll([
+          'createdByUid', 'customerName', 'phone', 'serviceType',
+          'spokenTranscript', 'notes', 'address', 'placeId', 'location',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'createdByUid', 'customerName', 'phone', 'serviceType',
+          'spokenTranscript', 'notes', 'address', 'placeId', 'location',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.createdByUid)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 24
+        && data.serviceType is string && data.serviceType.size() >= 1 && data.serviceType.size() <= 80
+        && data.spokenTranscript is string && data.spokenTranscript.size() <= 2000
+        && data.notes is string && data.notes.size() <= 1000
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 300
+        && data.placeId is string && data.placeId.size() <= 200
+        && isValidLatLng(data.location)
+        && data.status in ['registered', 'assigned', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkOrder(data) {
+      return data.keys().hasAll([
+          'customerId', 'customerUid', 'customerName', 'customerPhone',
+          'workerId', 'workerUid', 'workerName', 'title', 'description',
+          'serviceType', 'priority', 'status', 'address', 'location',
+          'workerVoiceNote', 'adminNotes', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'customerId', 'customerUid', 'customerName', 'customerPhone',
+          'workerId', 'workerUid', 'workerName', 'title', 'description',
+          'serviceType', 'priority', 'status', 'address', 'location',
+          'workerVoiceNote', 'adminNotes', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.customerId)
+        && isValidId(data.customerUid)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && data.customerPhone is string && data.customerPhone.size() >= 5 && data.customerPhone.size() <= 24
+        && isValidId(data.workerId)
+        && isValidId(data.workerUid)
+        && data.workerName is string && data.workerName.size() >= 1 && data.workerName.size() <= 100
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 150
+        && data.description is string && data.description.size() <= 2000
+        && data.serviceType is string && data.serviceType.size() >= 1 && data.serviceType.size() <= 80
+        && data.priority in ['normal', 'high', 'urgent']
+        && data.status in ['pending', 'in_progress', 'completed']
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 300
+        && isValidLatLng(data.location)
+        && data.workerVoiceNote is string && data.workerVoiceNote.size() <= 2000
+        && data.adminNotes is string && data.adminNotes.size() <= 1000
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVoiceLog(data) {
+      return data.keys().hasAll(['ownerUid', 'rawTranscript', 'cleanedText', 'language', 'contextMode', 'createdAt'])
+        && data.keys().hasOnly(['ownerUid', 'rawTranscript', 'cleanedText', 'language', 'contextMode', 'createdAt'])
+        && isValidId(data.ownerUid)
+        && data.rawTranscript is string && data.rawTranscript.size() >= 1 && data.rawTranscript.size() <= 4000
+        && data.cleanedText is string && data.cleanedText.size() <= 4000
+        && data.language is string && data.language.size() >= 1 && data.language.size() <= 40
+        && data.contextMode in ['general', 'customer_registration', 'worker_update', 'admin_dispatch']
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isAdmin() || request.auth.uid == userId);
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().role == 'customer'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            request.auth.uid == userId
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'specialty', 'workerStatus', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isAdmin() || request.auth.uid == userId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && isValidAdminEntry(incoming())
+        && incoming().uid == userId
+        && incoming().grantedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /workers/{workerId} {
+      allow get: if isSignedIn() && isValidId(workerId) && (isAdmin() || resource.data.linkedUid == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.linkedUid == request.auth.uid);
+      allow create: if isAdmin()
+        && isValidId(workerId)
+        && isValidWorker(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(workerId)
+        && isValidWorker(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().linkedUid == request.auth.uid
+            && incoming().linkedUid == existing().linkedUid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['location', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(workerId);
+    }
+
+    match /customers/{customerId} {
+      allow get: if isSignedIn() && isValidId(customerId) && (isAdmin() || resource.data.createdByUid == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.createdByUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().status == 'registered'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(customerId)
+        && isValidCustomer(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().createdByUid == request.auth.uid
+            && existing().status == 'registered'
+            && incoming().status == 'registered'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'customerName', 'phone', 'serviceType', 'spokenTranscript',
+              'notes', 'address', 'placeId', 'location', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(customerId);
+    }
+
+    match /work_orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (
+        isAdmin() ||
+        resource.data.workerUid == request.auth.uid ||
+        resource.data.customerUid == request.auth.uid
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && (
+          resource.data.workerUid == request.auth.uid ||
+          resource.data.customerUid == request.auth.uid
+        )
+      );
+      allow create: if isAdmin()
+        && isValidId(orderId)
+        && isValidWorkOrder(incoming())
+        && exists(/databases/$(database)/documents/customers/$(incoming().customerId))
+        && incoming().createdByUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidWorkOrder(incoming())
+        && incoming().customerId == existing().customerId
+        && incoming().customerUid == existing().customerUid
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().workerUid == request.auth.uid
+            && existing().status != 'completed'
+            && incoming().status in ['pending', 'in_progress', 'completed']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'workerVoiceNote', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /voice_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidVoiceLog(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(logId) && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+    }
+  }
+}
